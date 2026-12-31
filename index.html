@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOOMER-Rang</title>
+<meta name="description" content="An 8-bit phone support game. Call them back. Fix the problem. Do not ask about the deck.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <header id="hud">
+    <h1>BOOMER-RANG</h1>
+    <div class="stats">
+      <span>DAY <b id="hudDay">1</b></span>
+      <span>TO DO <b id="hudLeft">0</b></span>
+      <span>HELPED <b id="hudDone">0</b></span>
+      <button id="mute" type="button" aria-pressed="false">SOUND ON</button>
+    </div>
+  </header>
+  <section id="stage" aria-label="The Tech-Alert shop">
+    <canvas id="scene" width="320" height="144"></canvas>
+    <button id="phoneBtn" type="button" aria-label="Check the answering machine"></button>
+  </section>
+  <section id="line2"></section>
+  <section id="console"></section>
+  <aside id="side">
+    <h2>CALL-BACK LIST</h2>
+    <div id="list"></div>
+  </aside>
+</main>
+<noscript>This game needs JavaScript turned on.</noscript>
+<script src="callers.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
