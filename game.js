@@ -4,6 +4,7 @@ const CONFIG = {
   voicemailsMin: 5, voicemailsMax: 10,   // waiting each morning
   answerChance: 0.33,                    // they pick up when you call
   callbackChance: 0.5,                   // someone else rings during a conversation
+  callbackWindow: 2,                     // ...but only with this many correct replies left, or fewer
   ringSeconds: 15,                       // how long an incoming call rings
   repliesMin: 2, repliesMax: 5,          // correct replies needed on a perfect call
   streakToEnd: 2,                        // correct replies in a row needed to finish
@@ -73,7 +74,7 @@ function newTicket(caller) {
 function startDay() {
   Object.assign(S, {
     mode: "idle", tickets: [], unheard: [], night: 0, note: null, talk: null, dial: null, heard: null,
-    incoming: null, ringWait: null, blocked: null, cooldown: 0, endWait: 0,
+    incoming: null, blocked: null, cooldown: 0, endWait: 0,
     stats: { calls: 0, noAnswer: 0, missed: 0, fastest: null, wrong: 0, talkTime: 0 }
   });
   for (let i = rnd(CONFIG.voicemailsMin, CONFIG.voicemailsMax); i > 0; i--) S.unheard.push(newTicket());
@@ -122,7 +123,7 @@ function startRing() {
   const pool = openTickets().filter(t => !(S.talk && S.talk.ticket.caller === t.caller) && !(S.dial && S.dial.ticket.caller === t.caller));
   const tried = pool.filter(t => t.tried);
   const ticket = tried.length ? pick(tried) : pool.length ? pick(pool) : newTicket();
-  S.ringWait = null; S.incoming = { ticket, left: CONFIG.ringSeconds, fresh: !S.tickets.includes(ticket), beat: 0 };
+  S.incoming = { ticket, left: CONFIG.ringSeconds, fresh: !S.tickets.includes(ticket), beat: 0 };
   render();
 }
 function pickUp() {
@@ -142,7 +143,8 @@ function missRing() {
 function startTalk(ticket, theyCalled) {
   S.mode = "talk"; S.note = null;
   S.talk = { ticket, target: rnd(CONFIG.repliesMin, CONFIG.repliesMax), right: 0, streak: 0, time: 0, you: "", last: null };
-  if (Math.random() < CONFIG.callbackChance && S.ringWait === null) S.ringWait = 2 + Math.random() * 6;
+  // Decide now whether someone will call back, and whether it is on the next-to-last question or the last one.
+  S.talk.ringAt = Math.random() < CONFIG.callbackChance ? rnd(1, CONFIG.callbackWindow) : 0;
   nextLine(pick(theyCalled ? HELLO_BACK : HELLO), true);
 }
 const repliesLeft = k => Math.max(k.target - k.right, CONFIG.streakToEnd - k.streak);
@@ -182,7 +184,6 @@ function endTalk() {
   if (st.fastest === null || k.time < st.fastest.time) st.fastest = { time: k.time, who: k.ticket.caller.name };
   S.note = { kind: "bye", who: k.ticket.caller, text: nextBye(), time: k.time };
   S.talk = null; S.mode = "idle"; S.endWait = 3.5;
-  if (S.ringWait !== null) S.ringWait = Math.min(S.ringWait, 1);
   sfx.done(); render();
 }
 
@@ -251,7 +252,7 @@ function renderConsole() {
 function renderList() {
   const el = $("list");
   if (S.mode === "title") {
-    el.innerHTML = `<p>1. Click the phone to hear your messages.</p><p>2. Click a name to call back. They only pick up about a third of the time.</p><p>3. No answer? Try someone else first.</p><p>4. While you're talking, another call may ring for ${CONFIG.ringSeconds} seconds. Wrap up in time to grab it, or it becomes another voicemail.</p><p>Keys 1, 2 and 3 pick replies.</p>`;
+    el.innerHTML = `<p>1. Click the phone to hear your messages.</p><p>2. Click a name to call back. They only pick up about a third of the time.</p><p>3. No answer? Try someone else first.</p><p>4. Near the end of a call, someone else may ring for ${CONFIG.ringSeconds} seconds. Wrap up in time to grab it, or it becomes another voicemail.</p><p>Keys 1, 2 and 3 pick replies.</p>`;
     return;
   }
   const top = el.scrollTop, rows = [...openTickets(), ...S.tickets.filter(t => t.done)];
@@ -311,7 +312,7 @@ function update(dt) {
     S.incoming.left -= dt; S.incoming.beat -= dt;
     if (S.incoming.beat <= 0) { sfx.ring(); S.incoming.beat = 2; }
     if (S.incoming.left <= 0) missRing(); else updateRing();
-  } else if (S.ringWait != null) { S.ringWait -= dt; if (S.ringWait <= 0) startRing(); }
+  } else if (S.talk && repliesLeft(S.talk) <= S.talk.ringAt) { S.talk.ringAt = 0; startRing(); }
   if (S.cooldown > 0) { S.cooldown -= dt; if (S.cooldown <= 0) renderList(); }
 
   if (S.mode === "dialing") { S.dial.left -= dt; if (S.dial.left <= 0) finishDial(); }
@@ -320,7 +321,7 @@ function update(dt) {
     S.talk.time += dt; $("timer").textContent = clock(S.talk.time);
     if (!S.talk.ready && type(S.talk.line, dt, true)) showOptions();
   } else if (S.mode === "idle") {
-    if (S.tickets.length && !openTickets().length && !S.unheard.length && !S.incoming && S.ringWait === null) { S.endWait -= dt; if (S.endWait <= 0) endDay(); }
+    if (S.tickets.length && !openTickets().length && !S.unheard.length && !S.incoming) { S.endWait -= dt; if (S.endWait <= 0) endDay(); }
   } else if (S.mode === "night" && S.night < 1) { S.night = Math.min(1, S.night + dt / 2.5); if (S.night === 1) renderConsole(); }
 
   const total = S.tickets.length + S.unheard.length;

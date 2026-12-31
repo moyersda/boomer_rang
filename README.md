@@ -21,7 +21,7 @@ An 8-bit browser game about working the phones at **Tech-Alert**, a tech shop wh
 - Click a name on the call-back list to dial. People answer 33% of the time. If they don't, you have to try someone else before redialing them.
 - When someone answers, pick one of three replies. Only one both **fixes the problem** and **closes the small talk**.
 - A perfect call takes 2 to 5 correct replies. The last two must be in a row. A wrong reply breaks your streak and sets off another story.
-- Every conversation has a 50% chance that someone else rings in. You have 15 seconds to finish and pick up, or it becomes another voicemail.
+- Every conversation has a 50% chance that someone else rings in, always on your last or next-to-last question. You have 15 seconds to finish and pick up, or it becomes another voicemail.
 - When everyone is handled, the lights go down and you can start the next day. There is no final day.
 
 Keys `1` `2` `3` choose replies, and `Space` skips the typing. Your day number is saved in your browser. An unfinished day starts over with new voicemails.
